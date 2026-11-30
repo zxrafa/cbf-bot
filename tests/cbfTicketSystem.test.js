@@ -54,7 +54,12 @@ describe('CBF Ticket System', () => {
     );
   });
 
-  test('renders a Discord-styled PNG transcript with PNG magic bytes', async () => {
+  test('renders a Discord-styled PNG transcript with bundled fonts and visible text pixels', async () => {
+    const { GlobalFonts, createCanvas, loadImage } = require('@napi-rs/canvas');
+    assert.ok(GlobalFonts.has('CBFRegular'));
+    assert.ok(GlobalFonts.has('CBFSemiBold'));
+    assert.ok(GlobalFonts.has('CBFBold'));
+
     const buf = await renderDiscordTranscriptPng({
       channelName: 'cbf-zxrafa',
       categoryLabel: 'Suporte Geral',
@@ -65,6 +70,17 @@ describe('CBF Ticket System', () => {
     });
     assert.ok(Buffer.isBuffer(buf));
     assert.equal(buf.subarray(0, 4).toString('hex'), '89504e47');
+
+    const img = await loadImage(buf);
+    const c = createCanvas(img.width, img.height);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const headerSlice = ctx.getImageData(95, 22, 130, 24).data;
+    let brightPixels = 0;
+    for (let i = 0; i < headerSlice.length; i += 4) {
+      if (headerSlice[i] > 200 && headerSlice[i + 1] > 200 && headerSlice[i + 2] > 200) brightPixels++;
+    }
+    assert.ok(brightPixels > 40, `Expected visible header text pixels, got ${brightPixels}`);
   });
 
   test('creates cbf-{username} channel under CBF support category and mentions CBF | Staff', async () => {

@@ -1,6 +1,16 @@
 const fs = require('fs');
-const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const path = require('path');
+const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
 const { ICON_PATH } = require('./cbfTicketUi');
+
+const FONTS_DIR = path.join(__dirname, '..', 'branding-cbf', 'fonts');
+GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-Regular.ttf'), 'CBFRegular');
+GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-SemiBold.ttf'), 'CBFSemiBold');
+GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-Bold.ttf'), 'CBFBold');
+
+const FONT_REG = (size) => `${size}px "CBFRegular", "Segoe UI", Arial, sans-serif`;
+const FONT_SEMI = (size) => `${size}px "CBFSemiBold", "Segoe UI", Arial, sans-serif`;
+const FONT_BOLD = (size) => `${size}px "CBFBold", "Segoe UI", Arial, sans-serif`;
 
 const WIDTH = 920;
 const PAD_X = 24;
@@ -9,11 +19,11 @@ const MAX_TEXT_W = WIDTH - TEXT_X - 28;
 const HEADER_H = 82;
 const FOOTER_H = 44;
 
-function resolveMentions(text, guild) {
+function resolveMentions(text, guild, userMap) {
   return String(text || '')
     .replace(/<@!?(\d+)>/g, (_, id) => {
       const m = guild?.members?.cache?.get(id);
-      return `@${m?.displayName || m?.user?.username || id}`;
+      return `@${m?.displayName || m?.user?.username || userMap?.get(id) || id}`;
     })
     .replace(/<@&(\d+)>/g, (_, id) => {
       const r = guild?.roles?.cache?.get(id);
@@ -29,6 +39,8 @@ function resolveMentions(text, guild) {
 function cleanMarkdown(text) {
   return String(text || '')
     .replace(/^#{1,3}\s+/gm, '')
+    .replace(/^-#\s+/gm, '')
+    .replace(/<a?:[a-zA-Z0-9_]+:\d+>\s*/g, '')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .trim();
@@ -98,7 +110,12 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 function formatMessageBlocks(mCtx, messages, guild) {
-  mCtx.font = '400 15px "Segoe UI", Arial, sans-serif';
+  mCtx.font = FONT_REG(15);
+  const userMap = new Map();
+  for (const msg of messages) {
+    if (msg.author?.id) userMap.set(msg.author.id, msg.member?.displayName || msg.author.globalName || msg.author.username);
+    msg.mentions?.users?.forEach?.((u, id) => userMap.set(id, u.globalName || u.username));
+  }
   const blocks = [];
   let prevAuthorId = null;
   let prevTs = 0;
@@ -106,7 +123,7 @@ function formatMessageBlocks(mCtx, messages, guild) {
   for (const m of messages.slice(-40)) {
     const ts = m.createdAt ? new Date(m.createdAt).getTime() : Date.now();
     const grouped = prevAuthorId === m.author?.id && ts - prevTs < 300000 && !m.embeds?.length && !m.components?.length;
-    const rawContent = resolveMentions(m.content || '', guild).trim();
+    const rawContent = resolveMentions(m.content || '', guild, userMap).trim();
     const contentLines = rawContent ? wrapLines(mCtx, rawContent, MAX_TEXT_W) : [];
 
     let cardLines = [];
@@ -114,7 +131,7 @@ function formatMessageBlocks(mCtx, messages, guild) {
       const embedText = m.embeds?.[0]
         ? [m.embeds[0].title, m.embeds[0].description].filter(Boolean).join('\n')
         : extractComponentLines(m.components).filter(l => !l.startsWith('-#')).join('\n');
-      cardLines = wrapLines(mCtx, resolveMentions(embedText, guild), MAX_TEXT_W - 24).slice(0, 5);
+      cardLines = wrapLines(mCtx, resolveMentions(embedText, guild, userMap), MAX_TEXT_W - 24).slice(0, 5);
     }
 
     const attachments = m.attachments?.size
@@ -167,13 +184,13 @@ async function renderDiscordTranscriptPng({ channelName, categoryLabel, guild, m
     ctx.drawImage(logoImg, PAD_X, 19, 44, 44);
   }
   ctx.fillStyle = '#949BA4';
-  ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
+  ctx.font = FONT_BOLD(20);
   ctx.fillText('#', 80, 40);
   ctx.fillStyle = '#F2F3F5';
   ctx.fillText(String(channelName || 'ticket'), 98, 40);
 
   ctx.fillStyle = '#B5BAC1';
-  ctx.font = '400 13px "Segoe UI", Arial, sans-serif';
+  ctx.font = FONT_REG(13);
   ctx.fillText(`${categoryLabel || 'Suporte'}  •  ${messages.length} mensagens registradas`, 80, 61);
 
   const exportedAt = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -198,14 +215,14 @@ async function renderDiscordTranscriptPng({ channelName, categoryLabel, guild, m
         ctx.fillStyle = '#5865F2';
         ctx.fillRect(24, y, 40, 40);
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 16px "Segoe UI", Arial, sans-serif';
+        ctx.font = FONT_BOLD(16);
         ctx.textAlign = 'center';
         ctx.fillText(b.displayName.charAt(0).toUpperCase(), 44, y + 26);
         ctx.textAlign = 'left';
       }
       ctx.restore();
 
-      ctx.font = '600 15px "Segoe UI", Arial, sans-serif';
+      ctx.font = FONT_SEMI(15);
       ctx.fillStyle = b.nameColor;
       ctx.fillText(b.displayName, TEXT_X, y + 15);
       let metaX = TEXT_X + ctx.measureText(b.displayName).width + 8;
@@ -215,18 +232,18 @@ async function renderDiscordTranscriptPng({ channelName, categoryLabel, guild, m
         ctx.fillStyle = '#5865F2';
         ctx.fill();
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 10px "Segoe UI", Arial, sans-serif';
+        ctx.font = FONT_BOLD(10);
         ctx.fillText('APP', metaX + 6, y + 13);
         metaX += 42;
       }
 
       ctx.fillStyle = '#949BA4';
-      ctx.font = '400 12px "Segoe UI", Arial, sans-serif';
+      ctx.font = FONT_REG(12);
       ctx.fillText(b.dateStr, metaX, y + 15);
       y += 24;
     }
 
-    ctx.font = '400 15px "Segoe UI", Arial, sans-serif';
+    ctx.font = FONT_REG(15);
     ctx.fillStyle = '#DBDEE1';
     for (const line of b.contentLines) {
       ctx.fillText(line, TEXT_X, y + 14);
@@ -241,14 +258,14 @@ async function renderDiscordTranscriptPng({ channelName, categoryLabel, guild, m
       ctx.fillStyle = '#FACC15';
       ctx.fillRect(TEXT_X, y + 2, 4, cardH);
       ctx.fillStyle = '#B5BAC1';
-      ctx.font = '400 13px "Segoe UI", Arial, sans-serif';
+      ctx.font = FONT_REG(13);
       b.cardLines.forEach((cl, i) => ctx.fillText(cl, TEXT_X + 14, y + 19 + i * 20));
       y += cardH + 6;
     }
 
     for (const att of b.attachments) {
       const attLabel = `Anexo: ${att}`;
-      ctx.font = '500 12px "Segoe UI", Arial, sans-serif';
+      ctx.font = FONT_SEMI(12);
       const pillW = Math.min(MAX_TEXT_W - 40, ctx.measureText(attLabel).width + 24);
       drawRoundedRect(ctx, TEXT_X, y + 2, pillW, 24, 5);
       ctx.fillStyle = '#232428';
@@ -266,7 +283,7 @@ async function renderDiscordTranscriptPng({ channelName, categoryLabel, guild, m
   ctx.fillRect(0, fy, WIDTH, FOOTER_H);
   if (logoImg) ctx.drawImage(logoImg, PAD_X, fy + 10, 24, 24);
   ctx.fillStyle = '#949BA4';
-  ctx.font = '500 12px "Segoe UI", Arial, sans-serif';
+  ctx.font = FONT_SEMI(12);
   ctx.fillText(`CBF • Comunidade Brasileira de Futebol • Transcrição Oficial (#${channelName})`, 56, fy + 27);
 
   return canvas.toBuffer('image/png');
