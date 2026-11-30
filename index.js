@@ -1,4 +1,5 @@
 require('dotenv').config();
+const http = require('http');
 const {
   Client,
   GatewayIntentBits,
@@ -24,6 +25,18 @@ const UI = {
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages]
 });
+
+function startHealthServer() {
+  const port = Number(process.env.PORT) || 3000;
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', bot: client.user?.tag || 'starting' }));
+  });
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`[HTTP] Healthcheck ativo na porta ${port}`);
+  });
+  return server;
+}
 
 client.once('ready', async () => {
   console.log(`[CBF Ticket Bot] Online como ${client.user.tag}`);
@@ -72,7 +85,8 @@ if (!process.env.NODE_TEST_CONTEXT) {
     console.error('Defina DISCORD_TOKEN no arquivo .env');
     process.exit(1);
   }
+  startHealthServer();
   client.login(process.env.DISCORD_TOKEN);
 }
 
-module.exports = { client, UI };
+module.exports = { client, UI, startHealthServer };
