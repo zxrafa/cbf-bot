@@ -1,7 +1,7 @@
 {
   "name": "cbf-ticket-bot",
   "version": "1.0.0",
-  "description": "Bot oficial de Ticket & Suporte da CBF com Components V2 e transcrição em imagem estilo Discord.",
+  "description": "Bot oficial de Ticket & Suporte da CBF + Portal Web na porta 3000.",
   "main": "index.js",
   "scripts": {
     "start": "node --max-old-space-size=64 index.js",
@@ -10,6 +10,8 @@
   "dependencies": {
     "@napi-rs/canvas": "^0.1.52",
     "discord.js": "^14.16.3",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongodb": "^6.16.0"
   }
 }

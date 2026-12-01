@@ -1,5 +1,7 @@
 require('dotenv').config();
-const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
 const {
   Client,
   GatewayIntentBits,
@@ -15,6 +17,7 @@ const {
   handleCbfTicketSelect,
   handleCbfTicketButton
 } = require('./src/cbfTicketSystem');
+const { createApiApp } = require('./src/webApi.cjs');
 
 const UI = {
   clean: (title, description) => ({ color: 0xFACC15, title, description }),
@@ -48,16 +51,26 @@ const client = new Client({
   })
 });
 
-function startHealthServer() {
+function startWebServer() {
   const port = Number(process.env.PORT) || 3000;
-  const server = http.createServer((req, res) => {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', bot: client.user?.tag || 'starting' }));
+  const app = createApiApp();
+  const distDir = path.join(__dirname, 'web', 'dist');
+
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok', bot: client.user?.tag || 'starting' });
   });
-  server.listen(port, '0.0.0.0', () => {
-    console.log(`[HTTP] Healthcheck ativo na porta ${port}`);
+
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir, { maxAge: '1h' }));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path === '/health') return next();
+      return res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  return app.listen(port, '0.0.0.0', () => {
+    console.log(`[CBF Web + Bot] Portal e healthcheck ativos na porta ${port}`);
   });
-  return server;
 }
 
 client.once('ready', async () => {
@@ -107,8 +120,8 @@ if (!process.env.NODE_TEST_CONTEXT) {
     console.error('Defina DISCORD_TOKEN no arquivo .env');
     process.exit(1);
   }
-  startHealthServer();
+  startWebServer();
   client.login(process.env.DISCORD_TOKEN);
 }
 
-module.exports = { client, UI, startHealthServer };
+module.exports = { client, UI, startWebServer, startHealthServer: startWebServer };
