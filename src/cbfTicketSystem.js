@@ -15,7 +15,6 @@ const {
   buildTicketPanelContainer,
   buildTicketRoomContainer
 } = require('./cbfTicketUi');
-const { renderDiscordTranscriptPng } = require('./cbfTicketTranscript');
 
 const closingChannels = new Set();
 
@@ -56,6 +55,7 @@ async function fetchAllChannelMessages(channel, maxTotal = 200) {
 }
 
 async function buildTranscriptAttachment(channel) {
+  const { renderDiscordTranscriptPng } = require('./cbfTicketTranscript');
   const sorted = await fetchAllChannelMessages(channel, 200);
   const meta = extractTicketMeta(channel.topic);
   const categoryLabel = TICKET_CATEGORIES[meta.category]?.label || 'Suporte';

@@ -4,6 +4,7 @@ const {
   Client,
   GatewayIntentBits,
   MessageFlags,
+  Options,
   PermissionFlagsBits,
   REST,
   Routes,
@@ -25,10 +26,26 @@ const UI = {
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent
-  ]
+  ],
+  makeCache: Options.cacheWithLimits({
+    MessageManager: 0,
+    PresenceManager: 0,
+    ReactionManager: 0,
+    ReactionUserManager: 0,
+    GuildBanManager: 0,
+    GuildEmojiManager: 0,
+    GuildStickerManager: 0,
+    GuildInviteManager: 0,
+    GuildScheduledEventManager: 0,
+    StageInstanceManager: 0,
+    VoiceStateManager: 0,
+    ThreadMemberManager: 0,
+    AutoModerationRuleManager: 0,
+    GuildMemberManager: 10,
+    UserManager: 25
+  })
 });
 
 function startHealthServer() {

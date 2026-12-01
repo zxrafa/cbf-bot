@@ -57,7 +57,6 @@ describe('CBF Ticket System', () => {
   test('renders a Discord-styled PNG transcript with bundled fonts and visible text pixels', async () => {
     const { GlobalFonts, createCanvas, loadImage } = require('@napi-rs/canvas');
     assert.ok(GlobalFonts.has('CBFRegular'));
-    assert.ok(GlobalFonts.has('CBFSemiBold'));
     assert.ok(GlobalFonts.has('CBFBold'));
 
     const buf = await renderDiscordTranscriptPng({

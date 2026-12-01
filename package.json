@@ -4,7 +4,7 @@
   "description": "Bot oficial de Ticket & Suporte da CBF com Components V2 e transcrição em imagem estilo Discord.",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node --max-old-space-size=64 index.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

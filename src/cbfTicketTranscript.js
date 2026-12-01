@@ -5,11 +5,10 @@ const { ICON_PATH } = require('./cbfTicketUi');
 
 const FONTS_DIR = path.join(__dirname, '..', 'branding-cbf', 'fonts');
 GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-Regular.ttf'), 'CBFRegular');
-GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-SemiBold.ttf'), 'CBFSemiBold');
 GlobalFonts.registerFromPath(path.join(FONTS_DIR, 'NotoSans-Bold.ttf'), 'CBFBold');
 
 const FONT_REG = (size) => `${size}px "CBFRegular", "Segoe UI", Arial, sans-serif`;
-const FONT_SEMI = (size) => `${size}px "CBFSemiBold", "Segoe UI", Arial, sans-serif`;
+const FONT_SEMI = (size) => `${size}px "CBFBold", "Segoe UI", Arial, sans-serif`;
 const FONT_BOLD = (size) => `${size}px "CBFBold", "Segoe UI", Arial, sans-serif`;
 
 const WIDTH = 920;
